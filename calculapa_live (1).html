@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalculaPA — Calculadora de Materiales · Panamá</title>
+<meta name="description" content="Calcula cemento, bloques, piso, pintura y varillas. Compara precios en 6 ferreterías de Panamá en tiempo real.">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --org:#E8541A;--org-l:#FDF0E8;--org-d:#C94410;
+  --bg:#FAFAF8;--sf:#fff;--sf2:#F5F4F0;--sf3:#EEECEA;
+  --bdr:rgba(0,0,0,0.08);--bdr2:rgba(0,0,0,0.13);
+  --tx:#1A1A18;--mt:#6B6B65;--mt2:#9B9B92;
+  --grn:#1A8A4A;--grn-l:#E8F5EE;
+  --blue:#185FA5;--blue-l:#E6F1FB;
+  --red:#C0392B;--red-l:#FDECEC;
+  --f:Syne,sans-serif;--m:'IBM Plex Mono',monospace;
+  --radius:18px;
+}
+body{background:var(--bg);color:var(--tx);font-family:var(--f);-webkit-font-smoothing:antialiased}
+
+/* ── NAV ─────────────────────────────── */
+nav{position:sticky;top:0;z-index:200;background:rgba(250,250,248,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:56px}
+.logo{font-size:18px;font-weight:800;letter-spacing:-.02em;cursor:pointer}.logo span{color:var(--org)}
+.nav-r{display:flex;align-items:center;gap:14px}
+.nav-link{font-size:12px;color:var(--mt);font-weight:600;cursor:pointer;padding:5px 10px;border-radius:7px;transition:all .15s;border:1px solid transparent}
+.nav-link:hover{background:var(--sf2);color:var(--tx);border-color:var(--bdr)}
+.nav-badge{font-size:10px;font-family:var(--m);background:var(--grn-l);color:var(--grn);border:1px solid rgba(26,138,74,.2);padding:3px 9px;border-radius:12px}
+
+/* ── HERO ────────────────────────────── */
+.hero-mini{padding:36px 28px 20px;max-width:1100px;margin:0 auto}
+.hero-mini h1{font-size:36px;font-weight:800;letter-spacing:-.03em;margin-bottom:8px}
+.hero-mini h1 em{color:var(--org);font-style:normal}
+.hero-mini p{font-size:14px;color:var(--mt);max-width:520px;line-height:1.65}
+
+/* ── STATS ───────────────────────────── */
+.stats-row{display:flex;gap:10px;padding:0 28px 22px;max-width:1100px;margin:0 auto}
+.stat{background:var(--sf);border:1px solid var(--bdr);border-radius:12px;padding:13px 16px;flex:1;min-width:0}
+.stat-n{font-size:22px;font-weight:800;font-family:var(--m)}
+.stat-l{font-size:10px;color:var(--mt);margin-top:3px}
+.stat.hi{background:var(--org-l);border-color:rgba(232,84,26,.2)}.stat.hi .stat-n{color:var(--org)}
+.stat.grn{background:var(--grn-l);border-color:rgba(26,138,74,.2)}.stat.grn .stat-n{color:var(--grn)}
+
+/* ── LAYOUT ──────────────────────────── */
+.main-wrap{max-width:1100px;margin:0 auto;padding:0 28px 56px;display:grid;grid-template-columns:370px 1fr;gap:20px;align-items:start}
+
+/* ── CALC CARD ───────────────────────── */
+.calc-card{background:var(--sf);border:1px solid var(--bdr);border-radius:var(--radius);overflow:visible;position:sticky;top:68px}
+.calc-tabs{display:flex;padding:5px;gap:3px;background:var(--sf2);border-radius:14px 14px 0 0;border-bottom:1px solid var(--bdr)}
+.ctab{flex:1;padding:7px 3px;font-size:10.5px;font-weight:700;border-radius:9px;cursor:pointer;transition:all .15s;border:none;background:transparent;font-family:var(--f);color:var(--mt);text-align:center}
+.ctab.active{background:var(--sf);color:var(--org);box-shadow:0 1px 5px rgba(0,0,0,.1)}
+.ctab:hover:not(.active){color:var(--tx)}
+.calc-body{padding:18px 20px 20px}
+.form-inp{width:100%;padding:9px 12px;font-size:13px;font-family:var(--f);border:1px solid var(--bdr2);border-radius:9px;background:var(--bg);color:var(--tx);outline:none;transition:border-color .15s;margin-bottom:13px}
+.form-inp:focus{border-color:var(--org);background:var(--sf)}
+.form-inp.err{border-color:var(--red);background:var(--red-l)}
+.input-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.waste-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.waste-val{font-family:var(--m);font-size:13px;color:var(--org);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--org);margin-bottom:12px;cursor:pointer}
+.hint{font-size:10px;color:var(--mt2);margin-top:-10px;margin-bottom:11px;font-family:var(--m)}
+.agua-hint{font-size:10px;font-family:var(--m);color:var(--blue);background:var(--blue-l);border:1px solid rgba(24,95,165,.15);padding:4px 9px;border-radius:7px;margin-bottom:12px;display:none}
+.calc-btn{width:100%;padding:12px;background:var(--org);color:#fff;border:none;border-radius:11px;font-size:14px;font-weight:700;cursor:pointer;transition:all .15s;font-family:var(--f);letter-spacing:-.01em}
+.calc-btn:hover{background:var(--org-d);transform:translateY(-1px);box-shadow:0 4px 12px rgba(232,84,26,.3)}
+.calc-btn:active{transform:scale(.98)}
+.calc-btn:disabled{opacity:.55;cursor:wait;transform:none;box-shadow:none}
+.err-msg{font-size:11px;color:var(--red);background:var(--red-l);border:1px solid rgba(192,57,43,.2);padding:7px 10px;border-radius:8px;margin-bottom:12px;display:none}
+
+/* ── TOOLTIP SYSTEM ──────────────────── */
+.field-lbl{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mt);margin-bottom:6px;font-weight:500;position:relative}
+.form-lbl{display:block;font-size:12px;color:var(--mt);margin-bottom:6px;font-weight:500}
+.tip-icon{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:var(--sf2);border:1px solid var(--bdr2);font-size:8px;font-weight:700;color:var(--mt2);cursor:default;flex-shrink:0;position:relative;font-family:var(--m);line-height:1;transition:background .15s,color .15s;user-select:none;z-index:10}
+.tip-icon:hover{background:var(--org-l);border-color:rgba(232,84,26,.4);color:var(--org)}
+.tip-icon .tip-bubble{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%) translateY(4px);width:210px;background:#1A1A18;color:#F5F4F0;font-size:10.5px;font-family:var(--f);font-weight:400;line-height:1.55;padding:9px 11px;border-radius:9px;pointer-events:none;opacity:0;transition:opacity .18s,transform .18s;z-index:500;white-space:normal;box-shadow:0 4px 16px rgba(0,0,0,.22)}
+.tip-icon .tip-bubble::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#1A1A18}
+.tip-icon:hover .tip-bubble{opacity:1;transform:translateX(-50%) translateY(0)}
+.tip-right .tip-bubble{left:auto;right:0;transform:translateX(0) translateY(4px)}
+.tip-right .tip-bubble::after{left:auto;right:12px;transform:none}
+.tip-right:hover .tip-bubble{transform:translateX(0) translateY(0)}
+.new-badge{font-size:8px;font-family:var(--m);background:#E6F1FB;color:var(--blue);border:1px solid rgba(24,95,165,.2);padding:1px 5px;border-radius:6px;margin-left:2px}
+
+/* ── RIGHT PANEL ─────────────────────── */
+.right-panel{display:flex;flex-direction:column;gap:16px}
+
+/* ── RESULT CARD ─────────────────────── */
+.result-card{background:var(--sf);border:1px solid var(--bdr);border-radius:var(--radius);overflow:hidden;animation:slideIn .35s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.rc-header{padding:14px 20px;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:flex-start}
+.rc-tipo{font-size:10px;font-family:var(--m);color:var(--mt2);text-transform:uppercase;letter-spacing:.08em}
+.rc-desc{font-size:13px;font-weight:700;margin-top:3px;line-height:1.35}
+.savings-box{text-align:right;flex-shrink:0;margin-left:10px}
+.savings-label{font-size:9px;color:var(--mt)}
+.savings-val{font-size:19px;font-weight:800;font-family:var(--m);color:var(--grn)}
+
+/* ── MATERIAL CARDS ──────────────────── */
+.mat-section{padding:12px 16px}
+.mat-block{border:1px solid var(--bdr);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.mat-hdr{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--sf2);border-bottom:1px solid var(--bdr);gap:8px}
+.mat-hdr-left{display:flex;align-items:center;gap:10px;min-width:0}
+.mat-img{width:52px;height:52px;object-fit:contain;border-radius:8px;background:var(--sf);border:1px solid var(--bdr);flex-shrink:0;padding:3px}
+.mat-img-fallback{width:52px;height:52px;border-radius:8px;border:1px solid var(--bdr);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--sf)}
+.mat-nm{font-size:12.5px;font-weight:700;line-height:1.25}
+.mat-qty{font-family:var(--m);font-size:10px;color:var(--mt);margin-top:2px}
+.mat-diff{font-size:9px;font-family:var(--m);background:#FEF9C3;color:#854D0E;border:1px solid #FDE68A;padding:2px 7px;border-radius:10px;white-space:nowrap;flex-shrink:0}
+.price-row{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid var(--bdr);transition:background .1s}
+.price-row:last-child{border-bottom:none}
+.price-row:hover{background:var(--sf2)}
+.price-row.best{background:#F0FBF4}
+.pr-left{display:flex;align-items:center;gap:7px;min-width:0}
+.store-sq{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.pr-name{font-size:11.5px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.best-tag{font-size:8px;font-family:var(--m);background:var(--grn);color:#fff;padding:2px 5px;border-radius:4px;flex-shrink:0}
+.pr-right-col{text-align:right;flex-shrink:0}
+.pr-total{font-size:12.5px;font-weight:700;font-family:var(--m)}
+.price-row.best .pr-total{color:var(--grn)}
+.pr-unit{font-size:9px;color:var(--mt2);font-family:var(--m)}
+
+/* ── TOTAL BOX ───────────────────────── */
+.total-box{background:var(--org-l);border:1px solid rgba(232,84,26,.15);border-radius:13px;margin:0 16px 12px;padding:14px}
+.total-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.total-row:last-child{margin-bottom:0}
+.tl{font-size:11.5px;color:var(--org-d);font-weight:500}
+.tv{font-family:var(--m);font-size:12px;color:var(--mt)}
+.itbms-toggle{display:flex;align-items:center;gap:7px;margin-bottom:10px}
+.toggle-sw{position:relative;display:inline-block;width:32px;height:17px;cursor:pointer}
+.toggle-sw input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{position:absolute;inset:0;background:rgba(232,84,26,.2);border-radius:17px;transition:.2s}
+.toggle-track:before{content:'';position:absolute;width:13px;height:13px;left:2px;bottom:2px;background:var(--sf);border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle-sw input:checked+.toggle-track{background:var(--org)}
+.toggle-sw input:checked+.toggle-track:before{transform:translateX(15px)}
+.toggle-lbl{font-size:11px;color:var(--org-d);font-weight:500}
+.total-main{border-top:1px solid rgba(232,84,26,.15);margin-top:10px;padding-top:10px;display:flex;justify-content:space-between;align-items:center}
+.tm-label{font-size:12px;font-weight:700;color:var(--org-d)}
+.tm-sub{font-size:9px;color:var(--org-d);opacity:.7;margin-top:2px}
+.tm-val{font-size:24px;font-weight:800;font-family:var(--m);color:var(--org)}
+.result-actions{display:flex;gap:7px;padding:12px 16px;border-top:1px solid var(--bdr)}
+.ra{flex:1;padding:8px 4px;font-size:10.5px;font-weight:700;border-radius:8px;cursor:pointer;border:1px solid var(--bdr2);background:var(--sf);font-family:var(--f);color:var(--mt);transition:all .15s;text-align:center}
+.ra:hover{border-color:var(--org);color:var(--org)}
+.ra.wsp{background:#25D366;border-color:#25D366;color:#fff}
+.ra.wsp:hover{background:#1ebe5d}
+.ra.pdf{background:var(--blue-l);border-color:rgba(24,95,165,.3);color:var(--blue)}
+.ra.pdf:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* ── HISTORY PANEL ───────────────────── */
+.history-card{background:var(--sf);border:1px solid var(--bdr);border-radius:var(--radius);overflow:hidden}
+.history-header{padding:14px 18px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none}
+.history-header:hover{background:var(--sf2)}
+.hh-title{font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px}
+.hh-count{font-size:10px;font-family:var(--m);background:var(--sf2);border:1px solid var(--bdr2);padding:2px 7px;border-radius:8px;color:var(--mt)}
+.hh-toggle{font-size:12px;color:var(--mt2);transition:transform .2s}
+.hh-toggle.open{transform:rotate(180deg)}
+.history-body{border-top:1px solid var(--bdr);display:none}
+.history-body.open{display:block}
+.hist-item{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;border-bottom:1px solid var(--bdr);cursor:pointer;transition:background .1s}
+.hist-item:last-child{border-bottom:none}
+.hist-item:hover{background:var(--sf2)}
+.hi-left{min-width:0}
+.hi-tipo{font-size:9px;font-family:var(--m);color:var(--mt2);text-transform:uppercase}
+.hi-desc{font-size:11.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+.hi-right{text-align:right;flex-shrink:0;margin-left:8px}
+.hi-total{font-size:13px;font-weight:800;font-family:var(--m);color:var(--org)}
+.hi-date{font-size:9px;color:var(--mt2)}
+.history-empty{padding:24px;text-align:center;color:var(--mt2);font-size:12px}
+.clear-hist{display:block;width:100%;padding:9px;font-size:11px;font-weight:700;color:var(--mt);background:var(--sf2);border:none;border-top:1px solid var(--bdr);cursor:pointer;font-family:var(--f);transition:color .15s}
+.clear-hist:hover{color:var(--red)}
+
+/* ── FORMULA CARD ────────────────────── */
+.formula-card{background:var(--sf);border:1px solid var(--bdr);border-radius:var(--radius);padding:18px}
+.fc-title{font-size:10px;font-family:var(--m);color:var(--mt2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.formula-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.formula-item{background:var(--sf2);border-radius:9px;padding:9px 11px}
+.fi-name{font-size:9.5px;color:var(--mt);margin-bottom:3px}
+.fi-formula{font-family:var(--m);font-size:10px;color:var(--tx);font-weight:500}
+
+/* ── EMPTY / LOADING ─────────────────── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;color:var(--mt2);gap:10px}
+.empty-ico{font-size:40px}
+.empty-txt{font-size:13px;text-align:center;line-height:1.7}
+.ld-wrap{display:flex;align-items:center;justify-content:center;min-height:260px;gap:6px}
+.ld{width:6px;height:6px;border-radius:50%;background:var(--org);animation:ld 1s infinite}
+.ld:nth-child(2){animation-delay:.15s}.ld:nth-child(3){animation-delay:.3s}
+@keyframes ld{0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+
+/* ── MODAL SYSTEM ────────────────────── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+.modal-bg.open{display:flex}
+.modal{background:var(--sf);border-radius:20px;width:100%;max-width:520px;max-height:85vh;overflow:hidden;display:flex;flex-direction:column;animation:modalIn .25s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.modal-hdr{padding:18px 22px;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.modal-title{font-size:15px;font-weight:800;letter-spacing:-.02em}
+.modal-close{width:28px;height:28px;border-radius:50%;border:1px solid var(--bdr2);background:var(--sf2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--mt);transition:all .15s}
+.modal-close:hover{background:var(--red-l);border-color:rgba(192,57,43,.3);color:var(--red)}
+.modal-body{padding:18px 22px;overflow-y:auto}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--bdr);display:flex;gap:8px;flex-shrink:0}
+.modal-btn{flex:1;padding:10px;font-size:13px;font-weight:700;border-radius:10px;cursor:pointer;border:none;font-family:var(--f);transition:all .15s}
+.modal-btn.primary{background:var(--org);color:#fff}
+.modal-btn.primary:hover{background:var(--org-d)}
+.modal-btn.secondary{background:var(--sf2);color:var(--mt);border:1px solid var(--bdr2)}
+.modal-btn.secondary:hover{border-color:var(--org);color:var(--org)}
+
+/* Ferreterías */
+.store-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--bdr)}
+.store-row:last-child{border-bottom:none}
+.store-color{width:10px;height:10px;border-radius:3px;flex-shrink:0;margin-top:3px}
+.store-info .store-name{font-size:13px;font-weight:700}
+.store-info .store-detail{font-size:11px;color:var(--mt);margin-top:2px;line-height:1.5}
+.store-tag{font-size:9px;font-family:var(--m);padding:2px 6px;border-radius:5px;margin-top:4px;display:inline-block}
+.store-tag.best-price{background:var(--grn-l);color:var(--grn);border:1px solid rgba(26,138,74,.2)}
+.store-tag.online{background:var(--blue-l);color:var(--blue);border:1px solid rgba(24,95,165,.2)}
+
+/* Reportar precio */
+.report-form .form-group{margin-bottom:14px}
+.report-form label{display:block;font-size:11.5px;color:var(--mt);font-weight:600;margin-bottom:5px}
+.report-form input,.report-form select,.report-form textarea{width:100%;padding:9px 12px;font-size:13px;font-family:var(--f);border:1px solid var(--bdr2);border-radius:9px;background:var(--bg);color:var(--tx);outline:none;transition:border-color .15s}
+.report-form input:focus,.report-form select:focus,.report-form textarea:focus{border-color:var(--org);background:var(--sf)}
+.report-form textarea{resize:vertical;min-height:80px}
+.success-msg{background:var(--grn-l);border:1px solid rgba(26,138,74,.2);border-radius:10px;padding:14px;text-align:center;color:var(--grn);font-size:13px;font-weight:600;display:none}
+
+/* ── PRINT ───────────────────────────── */
+@media print{
+  nav,.calc-card,.stats-row,.hero-mini,.formula-card,.history-card,.result-actions,
+  .modal-bg,.ra{display:none!important}
+  .main-wrap{grid-template-columns:1fr;padding:0}
+  .right-panel{gap:8px}
+  .result-card{break-inside:avoid;box-shadow:none}
+  body{background:#fff}
+}
+
+/* ── RESPONSIVE ──────────────────────── */
+@media(max-width:800px){
+  .main-wrap{grid-template-columns:1fr;padding:0 16px 40px}
+  .calc-card{position:static}
+  .hero-mini{padding:24px 16px 16px}
+  .hero-mini h1{font-size:26px}
+  .stats-row{padding:0 16px 16px;flex-wrap:wrap}
+  .stat{flex:1 1 calc(50% - 5px);min-width:calc(50% - 5px)}
+  nav{padding:0 16px}
+  .nav-badge{display:none}
+  .formula-grid{grid-template-columns:1fr}
+}
+@media(max-width:400px){
+  .stat{flex:1 1 100%}
+  .result-actions{flex-wrap:wrap}
+  .ra{flex:1 1 calc(50% - 4px)}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ NAV ═══════════ -->
+<nav>
+  <div class="logo" onclick="window.scrollTo({top:0,behavior:'smooth'})">Calcula<span>PA</span></div>
+  <div class="nav-r">
+    <span class="nav-badge">Beta · 6 Ferreterías</span>
+    <span class="nav-link" onclick="openModal('modal-ferreterias')">🏪 Ferreterías</span>
+    <span class="nav-link" onclick="openModal('modal-reportar')">📋 Reportar precio</span>
+  </div>
+</nav>
+
+<!-- ═══════════ HERO ═══════════ -->
+<div class="hero-mini">
+  <h1>5 calculadoras.<br><em>6 ferreterías.</em> 1 clic.</h1>
+  <p>Concreto, bloques, piso, pintura y varillas — fórmulas de construcción panameña con comparación de precios en tiempo real.</p>
+</div>
+
+<!-- ═══════════ STATS ═══════════ -->
+<div class="stats-row">
+  <div class="stat hi"><div class="stat-n" id="s-calculos">0</div><div class="stat-l">cálculos realizados</div></div>
+  <div class="stat grn"><div class="stat-n" id="s-ahorro">$0</div><div class="stat-l">ahorro identificado</div></div>
+  <div class="stat"><div class="stat-n">20</div><div class="stat-l">productos comparados</div></div>
+  <div class="stat"><div class="stat-n">6</div><div class="stat-l">ferreterías en Panamá</div></div>
+</div>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<div class="main-wrap">
+
+  <!-- ─── CALC PANEL ─── -->
+  <div class="calc-card">
+    <div class="calc-tabs">
+      <button class="ctab active" onclick="setTab('concreto',this)">Concreto</button>
+      <button class="ctab" onclick="setTab('bloques',this)">Bloques</button>
+      <button class="ctab" onclick="setTab('piso',this)">Piso</button>
+      <button class="ctab" onclick="setTab('pintura',this)">Pintura</button>
+      <button class="ctab" onclick="setTab('varillas',this)">Varillas</button>
+    </div>
+    <div class="calc-body">
+
+      <!-- CONCRETO -->
+      <div id="form-concreto">
+        <div class="input-2">
+          <div>
+            <label class="field-lbl">Largo (m)<span class="tip-icon" tabindex="0">?<span class="tip-bubble">Longitud del área a colar, de muro a muro. Para formas en L o T, usa el largo del rectángulo envolvente.</span></span></label>
+            <input class="form-inp" type="number" id="c-largo" value="5" min=".1" step=".1" oninput="updateConcretoHints()">
+          </div>
+          <div>
+            <label class="field-lbl">Ancho (m)<span class="tip-icon" tabindex="0">?<span class="tip-bubble">Ancho total. Para formas irregulares calcula el ancho promedio o divide en rectángulos.</span></span></label>
+            <input class="form-inp" type="number" id="c-ancho" value="4" min=".1" step=".1" oninput="updateConcretoHints()">
+          </div>
+        </div>
+        <label class="field-lbl">Espesor (m)<span class="tip-icon" tabindex="0">?<span class="tip-bubble">Grosor de la losa.<br><strong style="color:#E8541A">Residencial:</strong> 0.12–0.15 m<br><strong style="color:#E8541A">Comercial:</strong> 0.18–0.25 m<br><strong style="color:#E8541A">Acera:</strong> 0.08–0.10 m</span></span></label>
+        <input class="form-inp" type="number" id="c-esp" value="0.15" min=".05" step=".01" oninput="updateConcretoHints()">
+        <p class="hint" id="c-vol-hint">Volumen: 3.00 m³</p>
+        <div class="agua-hint" id="c-agua-hint"></div>
+        <label class="field-lbl">Dosificación<span class="tip-icon tip-right" tabindex="0">?<span class="tip-bubble"><strong style="color:#E8541A">1:2:3</strong> Alta resistencia f'c=280. Vigas, columnas.<br><strong style="color:#E8541A">1:3:3</strong> Estándar (f'c=210). La más usada en casas.<br><strong style="color:#E8541A">1:3:4</strong> Relleno, sobrecimientos, aceras.</span></span></label>
+        <select class="form-inp" id="c-dos" onchange="updateConcretoHints()">
+          <option value="1:2:3">1:2:3 — Alta resistencia (f'c=280)</option>
+          <option value="1:3:3" selected>1:3:3 — Estándar (f'c=210)</option>
+          <option value="1:3:4">1:3:4 — Relleno / aceras</option>
+        </select>
+      </div>
+
+      <!-- BLOQUES -->
+      <div id="form-bloques" style="display:none">
+        <div class="input-2">
+          <div>
+            <label class="field-lbl">Largo pared (m)<span class="tip-icon" tabindex="0">?<span class="tip-bubble">Longitud total del muro sin descontar vanos. Los huecos se descuentan abajo.</span></span></label>
+            <input class="form-inp" type="number" id="b-largo" value="8" step=".1">
+          </div>
+          <div>
+            <label class="field-lbl">Alto pared (m)<span class="tip-icon" tabindex="0">?<span class="tip-bubble">Altura libre, de piso a viga. Estándar residencial panameño: <strong style="color:#E8541A">2.80 m</strong>.</span></span></label>
+            <input class="form-inp" type="number" id="b-alto" value="2.8" step=".1">
+          </div>
+        </div>
+        <label class="field-lbl">Tipo de bloque<span class="tip-icon tip-right" tabindex="0">?<span class="tip-bubble"><strong style="color:#E8541A">4"</strong> Divisiones internas, closets.<br><strong style="color:#E8541A">6"</strong> Paredes externas. La más usada en Panamá.<br><strong style="color:#E8541A">8"</strong> Paredes estructurales, sótanos.</span></span></label>
+        <select class="form-inp" id="b-tipo">
+          <option value='4"'>Bloque 4" — divisiones internas</option>
+          <option value='6"' selected>Bloque 6" — paredes externas</option>
+          <option value='8"'>Bloque 8" — estructurales</option>
+        </select>
+        <label class="field-lbl">Vanos a descontar (m²)<span class="tip-icon tip-right" tabindex="0">?<span class="tip-bubble">Área total de puertas + ventanas. Puerta ≈ 2.0 m², ventana ≈ 1.2 m². Ejemplo: 2 puertas + 3 ventanas = 4 + 3.6 = 7.6 m².</span></span><span class="new-badge">nuevo</span></label>
+        <input class="form-inp" type="number" id="b-vanos" value="0" min="0" step=".5" placeholder="0 = sin vanos">
+      </div>
+
+      <!-- PISO -->
+      <div id="form-piso" style="display:none">
+        <label class="field-lbl">Área a cubrir (m²)<span class="tip-icon" tabindex="0">?<span class="tip-bubble">Largo × Ancho. Para cuartos en L o T suma cada sección. No descuentes columnas.</span></span></label>
+        <input class="form-inp" type="number" id="p-area" value="25" step=".5">
+        <label class="field-lbl">Tipo de piso<span class="tip-icon tip-right" tabindex="0">?<span class="tip-bubble"><strong style="color:#E8541A">Cerámica 45×45</strong> Económica, áreas de servicio, patios.<br><strong style="color:#E8541A">Cerámica 60×60</strong> Estándar salas y cuartos.<br><strong style="color:#E8541A">Porcelanato 60×60</strong> Mayor dureza y estética. Requiere adhesivo especial.</span></span></label>
+        <select class="form-inp" id="p-tipo">
+          <option value="ceramica-45">Cerámica 45×45 (caja=1.82m²)</option>
+          <option value="ceramica-60">Cerámica 60×60 (caja=1.44m²)</option>
+          <option value="porcelanato-60">Porcelanato 60×60 (caja=1.44m²)</option>
+        </select>
+      </div>
+
+      <!-- PINTURA -->
+      <div id="form-pintura" style="display:none">
+        <label class="field-lbl">Área a pintar (m²)<span class="tip-icon" tabindex="0">?<span class="tip-bubble">Suma paredes + cielo raso. Fórmula: (Perímetro × Alto) + (Largo × Ancho techo). Descuenta <strong style="color:#E8541A">1.8 m²</strong>/puerta y <strong style="color:#E8541A">1.2 m²</strong>/ventana.</span></span></label>
+        <input class="form-inp" type="number" id="pt-area" value="80" step="1">
+        <label class="field-lbl">Vanos a descontar (m²)<span class="tip-icon tip-right" tabindex="0">?<span class="tip-bubble">Puertas + ventanas que no se pintan. Déjalo en 0 para usar el margen como seguridad extra.</span></span><span class="new-badge">nuevo</span></label>
+        <input class="form-inp" type="number" id="pt-vanos" value="0" min="0" step=".5" placeholder="0 = sin descontar">
+        <div class="input-2">
+          <div>
+            <label class="field-lbl">Manos<span class="tip-icon" tabindex="0">?<span class="tip-bubble"><strong style="color:#E8541A">1 mano</strong> Repinte sobre color similar.<br><strong style="color:#E8541A">2 manos</strong> Estándar obra nueva o cambio de color.<br><strong style="color:#E8541A">3 manos</strong> Blanco sobre oscuro o superficie muy porosa.</span></span></label>
+            <select class="form-inp" id="pt-manos"><option>1</option><option selected>2</option><option>3</option></select>
+          </div>
+          <div>
+            <label class="field-lbl">Tipo<span class="tip-icon" tabindex="0">?<span class="tip-bubble"><strong style="color:#E8541A">Interior</strong> Mayor cobertura ≈40 m²/gal. Menor resistencia UV.<br><strong style="color:#E8541A">Exterior</strong> Resistente a lluvia y sol panameño ≈35 m²/gal.</span></span></label>
+            <select class="form-inp" id="pt-tipo"><option value="interior">Interior</option><option value="exterior">Exterior</option></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- VARILLAS -->
+      <div id="form-varillas" style="display:none">
+        <label class="field-lbl">Área de losa (m²)<span class="tip-icon" tabindex="0">?<span class="tip-bubble">Área total a reforzar. Si hay varios paños, suma todos antes de ingresar.</span></span></label>
+        <input class="form-inp" type="number" id="v-area" value="20" step=".5">
+        <div class="input-2">
+          <div>
+            <label class="field-lbl">Tipo de varilla<span class="tip-icon" tabindex="0">?<span class="tip-bubble"><strong style="color:#E8541A">#3 (3/8")</strong> Losas livianas, mallas de repartición.<br><strong style="color:#E8541A">#4 (1/2")</strong> Estándar residencial en Panamá.<br><strong style="color:#E8541A">#5 (5/8")</strong> Losas de mayor carga, vigas.</span></span></label>
+            <select class="form-inp" id="v-tipo">
+              <option value="#3">Varilla #3 (3/8")</option>
+              <option value="#4" selected>Varilla #4 (1/2")</option>
+              <option value="#5">Varilla #5 (5/8")</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl">Espaciado (cm)<span class="tip-icon" tabindex="0">?<span class="tip-bubble"><strong style="color:#E8541A">15 cm</strong> Losas con alta carga o sismo.<br><strong style="color:#E8541A">20 cm</strong> Estándar residencial panameño.<br><strong style="color:#E8541A">25 cm</strong> Cargas livianas. Requiere aprobación.</span></span></label>
+            <select class="form-inp" id="v-esp"><option>15</option><option selected>20</option><option>25</option></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- DESPERDICIO (shared) -->
+      <div class="waste-row">
+        <label class="field-lbl" style="margin:0;display:flex;align-items:center;gap:5px;">Desperdicio<span class="tip-icon" tabindex="0">?<span class="tip-bubble">Margen sobre la cantidad calculada.<br><strong style="color:#E8541A">5%</strong> Área simple, obra cuadrada.<br><strong style="color:#E8541A">10%</strong> Estándar recomendado.<br><strong style="color:#E8541A">15–20%</strong> Áreas irregulares, primer proyecto o piso diagonal.</span></span></label>
+        <span class="waste-val" id="waste-out">10%</span>
+      </div>
+      <input type="range" min="5" max="20" value="10" step="1" id="waste" oninput="document.getElementById('waste-out').textContent=this.value+'%'">
+
+      <div class="err-msg" id="err-msg"></div>
+      <button class="calc-btn" id="calc-btn" onclick="calcular()">Calcular y comparar →</button>
+    </div>
+  </div>
+
+  <!-- ─── RIGHT PANEL ─── -->
+  <div class="right-panel">
+
+    <!-- Result -->
+    <div id="result-area">
+      <div class="result-card">
+        <div class="empty">
+          <div class="empty-ico">🏗️</div>
+          <div class="empty-txt">Ingresa las medidas y presiona <strong>Calcular</strong><br>para ver precios comparados de 6 ferreterías.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="history-card">
+      <div class="history-header" onclick="toggleHistory()">
+        <div class="hh-title">📂 Historial de cálculos <span class="hh-count" id="hist-count">0</span></div>
+        <span class="hh-toggle" id="hist-toggle">▼</span>
+      </div>
+      <div class="history-body" id="hist-body">
+        <div class="history-empty" id="hist-empty">Aún no hay cálculos guardados.</div>
+        <div id="hist-list"></div>
+        <button class="clear-hist" onclick="clearHistory()">🗑 Limpiar historial</button>
+      </div>
+    </div>
+
+    <!-- Fórmulas -->
+    <div class="formula-card">
+      <div class="fc-title">Fórmulas utilizadas</div>
+      <div class="formula-grid">
+        <div class="formula-item"><div class="fi-name">Concreto — cemento</div><div class="fi-formula">Vol × factor_dos × waste</div></div>
+        <div class="formula-item"><div class="fi-name">Impermeabilizante</div><div class="fi-formula">Vol_base × 2 bolsas/m³</div></div>
+        <div class="formula-item"><div class="fi-name">Bloques</div><div class="fi-formula">(m²−vanos) × 12.5 × (1+w)</div></div>
+        <div class="formula-item"><div class="fi-name">Repello fino</div><div class="fi-formula">m²_neta × 0.40 bolsas</div></div>
+        <div class="formula-item"><div class="fi-name">Cerámica / Porcelanato</div><div class="fi-formula">m² × waste / rend_caja</div></div>
+        <div class="formula-item"><div class="fi-name">Pintura + rodillo</div><div class="fi-formula">(m²−vanos) × manos / rend</div></div>
+        <div class="formula-item"><div class="fi-name">Varillas</div><div class="fi-formula">(m²/esp) × 2 × 1.1 / 6m</div></div>
+        <div class="formula-item"><div class="fi-name">Malla electrosoldada</div><div class="fi-formula">m² / 14.1 m² por panel</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ MODAL: FERRETERÍAS ═══════════ -->
+<div class="modal-bg" id="modal-ferreterias" onclick="if(event.target===this)closeModal('modal-ferreterias')">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title">🏪 Ferreterías comparadas</div>
+      <button class="modal-close" onclick="closeModal('modal-ferreterias')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px;color:var(--mt);margin-bottom:16px">Precios de referencia actualizados mensualmente. Pueden variar por sucursal y disponibilidad.</p>
+      <div class="store-row">
+        <div class="store-color" style="background:#3B6D11"></div>
+        <div class="store-info">
+          <div class="store-name">Casa Egeo</div>
+          <div class="store-detail">Vía España, Ciudad de Panamá · (507) 269-0000<br>Lun–Sáb 7am–6pm · Dom 8am–2pm</div>
+          <span class="store-tag best-price">✓ Mejor precio frecuente</span>
+          <span class="store-tag online" style="margin-left:4px">🌐 Tienda online</span>
+        </div>
+      </div>
+      <div class="store-row">
+        <div class="store-color" style="background:#E8541A"></div>
+        <div class="store-info">
+          <div class="store-name">COMASA (Grupo Melo)</div>
+          <div class="store-detail">Múltiples sucursales · comasa.com.pa<br>Lun–Sáb 7am–6pm · Dom 8am–2pm</div>
+          <span class="store-tag online">🌐 E-commerce activo</span>
+        </div>
+      </div>
+      <div class="store-row">
+        <div class="store-color" style="background:#185FA5"></div>
+        <div class="store-info">
+          <div class="store-name">HOPSA</div>
+          <div class="store-detail">Transistmica y sucursales · hopsa.com.pa<br>Lun–Sáb 7am–6pm</div>
+        </div>
+      </div>
+      <div class="store-row">
+        <div class="store-color" style="background:#7D3C98"></div>
+        <div class="store-info">
+          <div class="store-name">FARCO</div>
+          <div class="store-detail">Av. Ricardo J. Alfaro y sucursales<br>Lun–Sáb 7:30am–5:30pm</div>
+        </div>
+      </div>
+      <div class="store-row">
+        <div class="store-color" style="background:#5F5E5A"></div>
+        <div class="store-info">
+          <div class="store-name">Centro Industrial</div>
+          <div class="store-detail">Vía Tocumen · Lun–Vie 8am–5pm</div>
+        </div>
+      </div>
+      <div class="store-row">
+        <div class="store-color" style="background:#B7791F"></div>
+        <div class="store-info">
+          <div class="store-name">El Rey Ferretero</div>
+          <div class="store-detail">Panamá Oeste y David · Lun–Sáb 7am–6pm</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn secondary" onclick="closeModal('modal-ferreterias')">Cerrar</button>
+      <button class="modal-btn primary" onclick="openModal('modal-reportar');closeModal('modal-ferreterias')">Reportar un precio</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ MODAL: REPORTAR PRECIO ═══════════ -->
+<div class="modal-bg" id="modal-reportar" onclick="if(event.target===this)closeModal('modal-reportar')">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title">📋 Reportar precio</div>
+      <button class="modal-close" onclick="closeModal('modal-reportar')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px;color:var(--mt);margin-bottom:16px">¿Encontraste un precio diferente? Ayúdanos a mantener la base de datos actualizada.</p>
+      <div class="success-msg" id="report-success">✅ ¡Gracias! Tu reporte fue recibido. Lo revisaremos en las próximas 24 horas.</div>
+      <form class="report-form" id="report-form" onsubmit="submitReport(event)">
+        <div class="form-group">
+          <label>Ferretería *</label>
+          <select>
+            <option value="">Selecciona la ferretería</option>
+            <option>Casa Egeo</option><option>COMASA</option><option>HOPSA</option>
+            <option>FARCO</option><option>Centro Industrial</option><option>El Rey Ferretero</option>
+            <option>Otra</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Producto *</label>
+          <select>
+            <option value="">Selecciona el producto</option>
+            <option>Cemento 42.5kg</option><option>Arena lavada (m³)</option><option>Grava 3/4" (m³)</option>
+            <option>Bloque 4"</option><option>Bloque 6"</option><option>Bloque 8"</option>
+            <option>Mortero pega 42kg</option><option>Repello fino 30kg</option>
+            <option>Cerámica 45×45 (caja)</option><option>Cerámica 60×60 (caja)</option>
+            <option>Porcelanato 60×60 (caja)</option><option>Adhesivo piso 25kg</option>
+            <option>Pintura interior 1gal</option><option>Pintura exterior 1gal</option>
+            <option>Sellador primario 1gal</option><option>Rodillo 9"</option>
+            <option>Varilla #3 × 6m</option><option>Varilla #4 × 6m</option><option>Varilla #5 × 6m</option>
+            <option>Malla electrosoldada</option><option>Impermeabilizante Sika-1</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="form-group" style="margin:0">
+            <label>Precio (USD) *</label>
+            <input type="number" placeholder="ej: 9.50" step="0.01" min="0">
+          </div>
+          <div class="form-group" style="margin:0">
+            <label>Fecha de compra</label>
+            <input type="date">
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:14px">
+          <label>Notas adicionales</label>
+          <textarea placeholder="Sucursal específica, condiciones, oferta temporal..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Tu correo (opcional, para seguimiento)</label>
+          <input type="email" placeholder="tucorreo@ejemplo.com">
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn secondary" onclick="closeModal('modal-reportar')">Cancelar</button>
+      <button class="modal-btn primary" onclick="submitReport(event)">Enviar reporte →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// PRODUCT DATABASE — with images
+// ════════════════════════════════════════
+const PI = { // product images
+  cemento:  'https://comasa.com.pa/cdn/shop/files/Cementousogeneral.png?v=1748033293',
+  arena:    'https://comasa.com.pa/cdn/shop/files/Disenosintitulo-2025-12-18T082531.424.png?v=1766064348',
+  grava:    'https://comasa.com.pa/cdn/shop/files/Disenosintitulo-2026-01-08T154524.541.png?v=1767905212',
+  porc:     'https://comasa.com.pa/cdn/shop/files/dv_e1ccb646-2162-4db9-a1ff-5485b9fd41b8.png?v=1754932770',
+}
+// Emoji fallback for products without photo
+const PE = {
+  cemento:'🏗️', arena:'⛏️', grava:'🪨', bloque6:'🧱', bloque4:'🧱', bloque8:'🧱',
+  mortero:'🪣', repello:'🪣', cer45:'🏠', cer60:'🏠', porc:'💎', adhesivo:'🔧',
+  fragua:'🔩', pintInt:'🎨', pintExt:'🎨', sellador:'🪣', rodillo:'🖌️', brocha:'🖌️',
+  var3:'🔩', var4:'🔩', var5:'🔩', alambre:'🔗', imperme:'💧', malla:'⬛'
+}
+
+const P = {
+  // ─ CONCRETO
+  cemento:    {u:'bolsa',  d:[{f:'COMASA',s:'comasa',p:9.80},{f:'Casa Egeo',s:'casa-egeo',p:9.50},{f:'HOPSA',s:'hopsa',p:10.20},{f:'FARCO',s:'farco',p:10.00},{f:'Centro Ind.',s:'centro',p:10.10},{f:'El Rey',s:'elrey',p:9.90}]},
+  arena:      {u:'m³',    d:[{f:'Casa Egeo',s:'casa-egeo',p:31.50},{f:'COMASA',s:'comasa',p:32.00},{f:'FARCO',s:'farco',p:33.00},{f:'HOPSA',s:'hopsa',p:34.00},{f:'El Rey',s:'elrey',p:33.50},{f:'Centro Ind.',s:'centro',p:34.50}]},
+  grava:      {u:'m³',    d:[{f:'Casa Egeo',s:'casa-egeo',p:37.00},{f:'COMASA',s:'comasa',p:38.00},{f:'FARCO',s:'farco',p:39.50},{f:'HOPSA',s:'hopsa',p:40.00},{f:'El Rey',s:'elrey',p:39.00},{f:'Centro Ind.',s:'centro',p:41.00}]},
+  imperme:    {u:'bolsa', d:[{f:'Casa Egeo',s:'casa-egeo',p:4.80},{f:'COMASA',s:'comasa',p:5.20},{f:'FARCO',s:'farco',p:5.30},{f:'HOPSA',s:'hopsa',p:5.50},{f:'El Rey',s:'elrey',p:5.10},{f:'Centro Ind.',s:'centro',p:5.40}]},
+  // ─ BLOQUES
+  bloque6:    {u:'unid.', d:[{f:'Casa Egeo',s:'casa-egeo',p:0.72},{f:'COMASA',s:'comasa',p:0.75},{f:'FARCO',s:'farco',p:0.78},{f:'HOPSA',s:'hopsa',p:0.82},{f:'El Rey',s:'elrey',p:0.76},{f:'Centro Ind.',s:'centro',p:0.80}]},
+  bloque4:    {u:'unid.', d:[{f:'Casa Egeo',s:'casa-egeo',p:0.52},{f:'COMASA',s:'comasa',p:0.55},{f:'FARCO',s:'farco',p:0.58},{f:'HOPSA',s:'hopsa',p:0.60},{f:'El Rey',s:'elrey',p:0.54},{f:'Centro Ind.',s:'centro',p:0.59}]},
+  bloque8:    {u:'unid.', d:[{f:'Casa Egeo',s:'casa-egeo',p:0.90},{f:'COMASA',s:'comasa',p:0.95},{f:'FARCO',s:'farco',p:0.98},{f:'HOPSA',s:'hopsa',p:1.05},{f:'El Rey',s:'elrey',p:0.93},{f:'Centro Ind.',s:'centro',p:1.02}]},
+  mortero:    {u:'bolsa', d:[{f:'Casa Egeo',s:'casa-egeo',p:8.20},{f:'COMASA',s:'comasa',p:8.50},{f:'FARCO',s:'farco',p:8.80},{f:'HOPSA',s:'hopsa',p:9.20},{f:'El Rey',s:'elrey',p:8.60},{f:'Centro Ind.',s:'centro',p:9.00}]},
+  repello:    {u:'bolsa', d:[{f:'Casa Egeo',s:'casa-egeo',p:7.50},{f:'COMASA',s:'comasa',p:7.80},{f:'FARCO',s:'farco',p:8.00},{f:'HOPSA',s:'hopsa',p:8.20},{f:'El Rey',s:'elrey',p:7.70},{f:'Centro Ind.',s:'centro',p:8.10}]},
+  // ─ PISO
+  cer45:      {u:'caja',  d:[{f:'Casa Egeo',s:'casa-egeo',p:17.80},{f:'COMASA',s:'comasa',p:18.50},{f:'FARCO',s:'farco',p:19.00},{f:'HOPSA',s:'hopsa',p:19.90},{f:'El Rey',s:'elrey',p:18.80},{f:'Centro Ind.',s:'centro',p:20.00}]},
+  cer60:      {u:'caja',  d:[{f:'Casa Egeo',s:'casa-egeo',p:23.50},{f:'COMASA',s:'comasa',p:24.00},{f:'FARCO',s:'farco',p:24.80},{f:'HOPSA',s:'hopsa',p:25.50},{f:'El Rey',s:'elrey',p:24.20},{f:'Centro Ind.',s:'centro',p:25.80}]},
+  porc:       {u:'caja',  d:[{f:'Casa Egeo',s:'casa-egeo',p:30.50},{f:'COMASA',s:'comasa',p:32.00},{f:'FARCO',s:'farco',p:33.00},{f:'HOPSA',s:'hopsa',p:34.50},{f:'El Rey',s:'elrey',p:31.50},{f:'Centro Ind.',s:'centro',p:35.00}]},
+  adhesivo:   {u:'bolsa', d:[{f:'Casa Egeo',s:'casa-egeo',p:9.20},{f:'COMASA',s:'comasa',p:9.50},{f:'FARCO',s:'farco',p:9.80},{f:'HOPSA',s:'hopsa',p:10.20},{f:'El Rey',s:'elrey',p:9.40},{f:'Centro Ind.',s:'centro',p:10.00}]},
+  fragua:     {u:'bolsa', d:[{f:'Casa Egeo',s:'casa-egeo',p:5.50},{f:'COMASA',s:'comasa',p:5.80},{f:'FARCO',s:'farco',p:6.00},{f:'HOPSA',s:'hopsa',p:6.20},{f:'El Rey',s:'elrey',p:5.70},{f:'Centro Ind.',s:'centro',p:6.30}]},
+  // ─ PINTURA
+  pintInt:    {u:'galón', d:[{f:'Casa Egeo',s:'casa-egeo',p:23.80},{f:'COMASA',s:'comasa',p:24.50},{f:'FARCO',s:'farco',p:25.50},{f:'HOPSA',s:'hopsa',p:26.00},{f:'El Rey',s:'elrey',p:24.80},{f:'Centro Ind.',s:'centro',p:26.50}]},
+  pintExt:    {u:'galón', d:[{f:'Casa Egeo',s:'casa-egeo',p:27.50},{f:'COMASA',s:'comasa',p:28.50},{f:'FARCO',s:'farco',p:29.50},{f:'HOPSA',s:'hopsa',p:30.00},{f:'El Rey',s:'elrey',p:28.80},{f:'Centro Ind.',s:'centro',p:30.50}]},
+  sellador:   {u:'galón', d:[{f:'Casa Egeo',s:'casa-egeo',p:19.50},{f:'COMASA',s:'comasa',p:20.00},{f:'FARCO',s:'farco',p:20.50},{f:'HOPSA',s:'hopsa',p:21.00},{f:'El Rey',s:'elrey',p:19.80},{f:'Centro Ind.',s:'centro',p:21.50}]},
+  rodillo:    {u:'unid.', d:[{f:'Casa Egeo',s:'casa-egeo',p:3.50},{f:'COMASA',s:'comasa',p:3.80},{f:'FARCO',s:'farco',p:3.90},{f:'HOPSA',s:'hopsa',p:4.00},{f:'El Rey',s:'elrey',p:3.60},{f:'Centro Ind.',s:'centro',p:4.10}]},
+  brocha:     {u:'unid.', d:[{f:'Casa Egeo',s:'casa-egeo',p:2.80},{f:'COMASA',s:'comasa',p:3.00},{f:'FARCO',s:'farco',p:3.10},{f:'HOPSA',s:'hopsa',p:3.20},{f:'El Rey',s:'elrey',p:2.90},{f:'Centro Ind.',s:'centro',p:3.30}]},
+  // ─ VARILLAS
+  var3:       {u:'barra', d:[{f:'Casa Egeo',s:'casa-egeo',p:4.95},{f:'COMASA',s:'comasa',p:5.20},{f:'FARCO',s:'farco',p:5.40},{f:'HOPSA',s:'hopsa',p:5.60},{f:'El Rey',s:'elrey',p:5.10},{f:'Centro Ind.',s:'centro',p:5.50}]},
+  var4:       {u:'barra', d:[{f:'Casa Egeo',s:'casa-egeo',p:8.20},{f:'COMASA',s:'comasa',p:8.50},{f:'FARCO',s:'farco',p:8.80},{f:'HOPSA',s:'hopsa',p:9.10},{f:'El Rey',s:'elrey',p:8.40},{f:'Centro Ind.',s:'centro',p:9.00}]},
+  var5:       {u:'barra', d:[{f:'Casa Egeo',s:'casa-egeo',p:12.80},{f:'COMASA',s:'comasa',p:13.20},{f:'FARCO',s:'farco',p:13.50},{f:'HOPSA',s:'hopsa',p:14.00},{f:'El Rey',s:'elrey',p:13.00},{f:'Centro Ind.',s:'centro',p:14.20}]},
+  alambre:    {u:'rollo', d:[{f:'Casa Egeo',s:'casa-egeo',p:3.30},{f:'COMASA',s:'comasa',p:3.50},{f:'FARCO',s:'farco',p:3.60},{f:'HOPSA',s:'hopsa',p:3.80},{f:'El Rey',s:'elrey',p:3.40},{f:'Centro Ind.',s:'centro',p:3.90}]},
+  malla:      {u:'panel', d:[{f:'Casa Egeo',s:'casa-egeo',p:28.50},{f:'COMASA',s:'comasa',p:30.00},{f:'FARCO',s:'farco',p:29.50},{f:'HOPSA',s:'hopsa',p:31.00},{f:'El Rey',s:'elrey',p:28.80},{f:'Centro Ind.',s:'centro',p:31.50}]},
+}
+const SC={comasa:'#E8541A',hopsa:'#185FA5','casa-egeo':'#3B6D11',farco:'#7D3C98',centro:'#5F5E5A',elrey:'#B7791F'}
+const AGUA_DOS={'1:2:3':175,'1:3:3':195,'1:3:4':215}
+
+let tab='concreto', calculos=0, totalAhorro=0
+let itbmsOn = false
+
+// ─── HELPERS ───────────────────────────
+function v(id){return parseFloat(document.getElementById(id)?.value)||0}
+function s(id){return document.getElementById(id)?.value||''}
+function fmt(n){return '$'+n.toFixed(2)}
+function r2(n){return Math.round(n*100)/100}
+function ceil(n){return Math.ceil(n)}
+
+// ─── TAB ───────────────────────────────
+function setTab(t,el){
+  tab=t
+  document.querySelectorAll('.ctab').forEach(x=>x.classList.remove('active'));el.classList.add('active')
+  document.querySelectorAll('[id^="form-"]').forEach(f=>f.style.display='none')
+  document.getElementById('form-'+t).style.display='block'
+  clearErr()
+}
+
+// ─── HINTS ─────────────────────────────
+function updateConcretoHints(){
+  const vol=r2((+document.getElementById('c-largo').value||0)*(+document.getElementById('c-ancho').value||0)*(+document.getElementById('c-esp').value||0))
+  const h=document.getElementById('c-vol-hint'); if(h) h.textContent=`Volumen: ${vol} m³`
+  const dos=s('c-dos'); const agua=Math.round(vol*(AGUA_DOS[dos]||195))
+  const ah=document.getElementById('c-agua-hint')
+  if(ah){if(vol>0){ah.style.display='block';ah.textContent=`💧 Agua estimada: ${agua} L ≈ ${Math.ceil(agua/200)} tanques 200L`}else{ah.style.display='none'}}
+}
+
+// ─── VALIDATION ────────────────────────
+function validate(){
+  const map={
+    concreto:[{id:'c-largo',lbl:'Largo'},{id:'c-ancho',lbl:'Ancho'},{id:'c-esp',lbl:'Espesor'}],
+    bloques:[{id:'b-largo',lbl:'Largo'},{id:'b-alto',lbl:'Alto'}],
+    piso:[{id:'p-area',lbl:'Área'}],
+    pintura:[{id:'pt-area',lbl:'Área'}],
+    varillas:[{id:'v-area',lbl:'Área'}]
+  }
+  for(const {id,lbl} of (map[tab]||[])){
+    const val=v(id)
+    document.getElementById(id).classList.toggle('err',val<=0)
+    if(val<=0){showErr(`⚠️ "${lbl}" debe ser mayor que 0.`);return false}
+  }
+  clearErr();return true
+}
+function showErr(msg){const e=document.getElementById('err-msg');e.textContent=msg;e.style.display='block'}
+function clearErr(){
+  const e=document.getElementById('err-msg');e.style.display='none'
+  document.querySelectorAll('.form-inp.err').forEach(el=>el.classList.remove('err'))
+}
+
+// ─── BUILD MATERIAL CARD ───────────────
+function buildMat(nombre,qty,key){
+  const prod=P[key]; if(!prod||qty<=0) return{html:'',minT:0,maxT:0}
+  const unidad=prod.u
+  const rows=prod.d.map(r=>({...r,total:r2(r.p*qty)})).sort((a,b)=>a.total-b.total)
+  const minT=rows[0]?.total||0, maxT=rows[rows.length-1]?.total||0
+  const diff=minT>0?Math.round((maxT-minT)/minT*100):0
+
+  // Image: real photo or emoji fallback
+  const imgUrl=PI[key]
+  const imgHTML = imgUrl
+    ? `<img class="mat-img" src="${imgUrl}" alt="${nombre}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+    : ''
+  const fallback = `<div class="mat-img-fallback" style="${imgUrl?'display:none':''}">${PE[key]||'📦'}</div>`
+
+  let html=`<div class="mat-block"><div class="mat-hdr">
+    <div class="mat-hdr-left">
+      ${imgHTML}${fallback}
+      <div><div class="mat-nm">${nombre}</div><div class="mat-qty">${qty%1===0?qty:qty.toFixed(2)} ${unidad}</div></div>
+    </div>
+    ${diff>0?`<span class="mat-diff">${diff}% dif.</span>`:''}
+  </div>`
+  rows.forEach((r,i)=>{html+=`<div class="price-row ${i===0?'best':''}">
+    <div class="pr-left">
+      <span class="store-sq" style="background:${SC[r.s]||'#888'}"></span>
+      <span class="pr-name">${r.f}</span>
+      ${i===0?'<span class="best-tag">mejor</span>':''}
+    </div>
+    <div class="pr-right-col">
+      <div class="pr-total">${fmt(r.total)}</div>
+      <div class="pr-unit">${fmt(r.p)}/${unidad}</div>
+    </div>
+  </div>`})
+  html+='</div>';return{html,minT,maxT}
+}
+
+// ─── CALCULAR ──────────────────────────
+function calcular(){
+  if(!validate()) return
+  const btn=document.getElementById('calc-btn')
+  btn.disabled=true;btn.textContent='Calculando...'
+
+  const waste=v('waste')/100
+  let mats=[],desc=''
+
+  if(tab==='concreto'){
+    const L=v('c-largo'),A=v('c-ancho'),E=v('c-esp'),dos=s('c-dos')
+    const volBase=r2(L*A*E), vol=r2(volBase*(1+waste))
+    const agua=Math.round(volBase*(AGUA_DOS[dos]||195))
+    const f={'1:2:3':{c:8,a:0.42,g:0.83},'1:3:3':{c:6.5,a:0.50,g:0.75},'1:3:4':{c:5.5,a:0.55,g:0.85}}[dos]
+    const impermeQty=ceil(volBase*2)
+    desc=`Losa ${L}×${A}m · e=${E}m · vol=${volBase}m³ · agua≈${agua}L`
+    mats=[
+      buildMat('Cemento Argos 42.5kg',ceil(vol*f.c),'cemento'),
+      buildMat('Arena lavada',r2(vol*f.a),'arena'),
+      buildMat('Grava 3/4"',r2(vol*f.g),'grava'),
+      buildMat('Sika-1 Impermeabilizante 1kg',impermeQty,'imperme'),
+    ]
+  } else if(tab==='bloques'){
+    const L=v('b-largo'),H=v('b-alto'),bt=s('b-tipo'),vanos=v('b-vanos')
+    const areaNeta=Math.max(0,r2(L*H-vanos))
+    const qty=ceil(areaNeta*12.5*(1+waste)),mort=ceil(qty*0.02),repQty=ceil(areaNeta*0.4)
+    desc=`Pared ${L}×${H}m · área neta=${areaNeta}m²${vanos>0?` (−${vanos}m² vanos)`:''}`
+    const bk=bt==='4"'?'bloque4':bt==='6"'?'bloque6':'bloque8'
+    mats=[
+      buildMat(`Bloque ${bt}`,qty,bk),
+      buildMat('Mortero pega 42kg',mort,'mortero'),
+      buildMat('Repello fino 30kg',repQty,'repello'),
+    ]
+  } else if(tab==='piso'){
+    const area=v('p-area'),tp=s('p-tipo')
+    const rend={'ceramica-45':1.82,'ceramica-60':1.44,'porcelanato-60':1.44}[tp]
+    const cajas=ceil(area*(1+waste)/rend),adh=ceil(area/5),frg=ceil(area/20)
+    desc=`Área ${area}m² · rend ${rend}m²/caja`
+    const pk=tp==='ceramica-45'?'cer45':tp==='ceramica-60'?'cer60':'porc'
+    const pn=tp==='porcelanato-60'?'Porcelanato 60×60':tp==='ceramica-45'?'Cerámica 45×45':'Cerámica 60×60'
+    mats=[
+      buildMat(pn,cajas,pk),
+      buildMat('Adhesivo piso 25kg',adh,'adhesivo'),
+      buildMat('Fragua / Junta 5kg',frg,'fragua'),
+    ]
+  } else if(tab==='pintura'){
+    const areaTotal=v('pt-area'),vanos=v('pt-vanos'),manos=+s('pt-manos'),tipo=s('pt-tipo')
+    const area=Math.max(0,areaTotal-vanos)
+    const rend=tipo==='interior'?40:35
+    const gals=ceil(area*manos/rend),sell=ceil(area/50)
+    const rodQty=Math.max(1,ceil(area/100)),brQty=Math.max(1,ceil(area/200))
+    desc=`${area}m²${vanos>0?` (−${vanos}m² vanos)`:''} · ${manos} manos · rend ${rend}m²/gal`
+    const pk=tipo==='interior'?'pintInt':'pintExt'
+    const pn=`Pintura Lanco ${tipo==='interior'?'Interior':'Exterior'} 1gal`
+    mats=[
+      buildMat(pn,gals,pk),
+      buildMat('Sellador primario 1gal',sell,'sellador'),
+      buildMat('Rodillo 9"',rodQty,'rodillo'),
+      buildMat('Brocha 4"',brQty,'brocha'),
+    ]
+  } else if(tab==='varillas'){
+    const area=v('v-area'),tv=s('v-tipo'),esp=+s('v-esp')
+    const ml=r2(area/(esp/100)*2*(1+waste)),vrs=ceil(ml/6),alm=ceil(vrs*0.15)
+    const mallaQty=ceil(area/14.1)
+    desc=`${area}m² · esp ${esp}cm · ${ml}m lineales`
+    const vk=tv==='#3'?'var3':tv==='#4'?'var4':'var5'
+    mats=[
+      buildMat(`Varilla ${tv} × 6m`,vrs,vk),
+      buildMat('Alambre de amarre 1lb',alm,'alambre'),
+      buildMat('Malla electrosoldada Ø4mm 15×15',mallaQty,'malla'),
+    ]
+  }
+
+  let minTotal=0,maxTotal=0,matHTML=''
+  mats.forEach(m=>{matHTML+=m.html;minTotal+=m.minT;maxTotal+=m.maxT})
+  minTotal=r2(minTotal);maxTotal=r2(maxTotal)
+  const ahorro=r2(maxTotal-minTotal)
+  const ahorroP=minTotal>0?Math.round(ahorro/minTotal*100):0
+  const itbmsBase=r2(minTotal*1.07)
+
+  calculos++;totalAhorro=r2(totalAhorro+ahorro)
+  document.getElementById('s-calculos').textContent=calculos
+  document.getElementById('s-ahorro').textContent='$'+totalAhorro.toFixed(2)
+
+  // Save to history
+  saveHistory({tipo:tab,desc,minTotal,ahorro,ts:Date.now()})
+
+  // Build ITBMS toggle
+  const itbmsHTML=`
+    <div class="itbms-toggle">
+      <label class="toggle-sw">
+        <input type="checkbox" id="itbms-toggle" onchange="toggleItbms(${minTotal})">
+        <span class="toggle-track"></span>
+      </label>
+      <span class="toggle-lbl">Incluir ITBMS 7%</span>
+    </div>`
+
+  document.getElementById('result-area').innerHTML=`
+  <div class="result-card">
+    <div class="rc-header">
+      <div>
+        <div class="rc-tipo">${tab} — resultado</div>
+        <div class="rc-desc">${desc}</div>
+      </div>
+      ${ahorro>0?`<div class="savings-box"><div class="savings-label">ahorro potencial</div><div class="savings-val">$${ahorro.toFixed(2)}</div></div>`:''}
+    </div>
+    <div class="mat-section">${matHTML}</div>
+    <div class="total-box">
+      <div class="total-row"><span class="tl">Precio más caro (sin ITBMS)</span><span class="tv" style="text-decoration:line-through">${fmt(maxTotal)}</span></div>
+      ${ahorro>0?`<div class="total-row"><span class="tl" style="color:var(--grn)">Diferencia</span><span style="font-family:var(--m);font-size:10px;background:var(--grn-l);color:var(--grn);padding:2px 10px;border-radius:10px;border:1px solid rgba(26,138,74,.2)">${ahorroP}% más barato</span></div>`:''}
+      ${itbmsHTML}
+      <div class="total-main">
+        <div>
+          <div class="tm-label">Total mejor precio</div>
+          <div class="tm-sub" id="itbms-note">Sin ITBMS</div>
+        </div>
+        <div class="tm-val" id="tm-val-display">${fmt(minTotal)}</div>
+      </div>
+    </div>
+    <div class="result-actions">
+      <div class="ra" onclick="resetCalc()">↺ Nueva</div>
+      <div class="ra pdf" onclick="window.print()">⬇ PDF</div>
+      <div class="ra wsp" onclick="shareWsp('${desc.replace(/'/g,"\\'")}','${fmt(minTotal)}','${fmt(ahorro)}')">📲 WhatsApp</div>
+    </div>
+  </div>`
+
+  btn.disabled=false;btn.textContent='Calcular y comparar →'
+}
+
+function toggleItbms(base){
+  const on=document.getElementById('itbms-toggle')?.checked
+  const display=document.getElementById('tm-val-display')
+  const note=document.getElementById('itbms-note')
+  if(!display||!note) return
+  const total=on?r2(base*1.07):base
+  display.textContent=fmt(total)
+  note.textContent=on?'Con ITBMS (7%) incluido':'Sin ITBMS'
+}
+
+function resetCalc(){
+  document.getElementById('result-area').innerHTML=`<div class="result-card"><div class="empty"><div class="empty-ico">🏗️</div><div class="empty-txt">Nueva consulta lista. Ingresa tus medidas y presiona <strong>Calcular</strong>.</div></div></div>`
+}
+
+function shareWsp(desc,total,ahorro){
+  const txt=`CalculaPA 🏗️\n${desc}\nTotal mejor precio: ${total}\nAhorro vs más caro: ${ahorro}\n\ncalculapa.com`
+  window.open('https://wa.me/?text='+encodeURIComponent(txt))
+}
+
+// ─── HISTORY ──────────────────────────
+function saveHistory(item){
+  try{
+    let h=JSON.parse(localStorage.getItem('cpa_history')||'[]')
+    h.unshift(item);if(h.length>10) h=h.slice(0,10)
+    localStorage.setItem('cpa_history',JSON.stringify(h))
+  }catch(e){}
+  renderHistory()
+}
+function loadHistory(){try{return JSON.parse(localStorage.getItem('cpa_history')||'[]')}catch(e){return[]}}
+function clearHistory(){
+  try{localStorage.removeItem('cpa_history')}catch(e){}
+  renderHistory()
+}
+function renderHistory(){
+  const h=loadHistory()
+  document.getElementById('hist-count').textContent=h.length
+  const list=document.getElementById('hist-list')
+  const empty=document.getElementById('hist-empty')
+  if(h.length===0){empty.style.display='block';list.innerHTML='';return}
+  empty.style.display='none'
+  const labels={concreto:'Concreto',bloques:'Bloques',piso:'Piso',pintura:'Pintura',varillas:'Varillas'}
+  list.innerHTML=h.map((item,i)=>{
+    const d=new Date(item.ts)
+    const df=`${d.getDate()}/${d.getMonth()+1} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`
+    return `<div class="hist-item" title="Clic para ver detalles">
+      <div class="hi-left">
+        <div class="hi-tipo">${labels[item.tipo]||item.tipo}</div>
+        <div class="hi-desc">${item.desc}</div>
+      </div>
+      <div class="hi-right">
+        <div class="hi-total">${fmt(item.minTotal)}</div>
+        <div class="hi-date">${df}</div>
+      </div>
+    </div>`
+  }).join('')
+}
+function toggleHistory(){
+  const b=document.getElementById('hist-body')
+  const t=document.getElementById('hist-toggle')
+  b.classList.toggle('open');t.classList.toggle('open')
+}
+
+// ─── MODALS ────────────────────────────
+function openModal(id){document.getElementById(id).classList.add('open');document.body.style.overflow='hidden'}
+function closeModal(id){document.getElementById(id).classList.remove('open');document.body.style.overflow=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape') document.querySelectorAll('.modal-bg.open').forEach(m=>{m.classList.remove('open');document.body.style.overflow=''})})
+
+function submitReport(e){
+  if(e) e.preventDefault()
+  document.getElementById('report-form').style.display='none'
+  document.getElementById('report-success').style.display='block'
+  setTimeout(()=>closeModal('modal-reportar'),2000)
+  setTimeout(()=>{
+    document.getElementById('report-form').style.display='block'
+    document.getElementById('report-success').style.display='none'
+  },2500)
+}
+
+// ─── INIT ──────────────────────────────
+updateConcretoHints()
+renderHistory()
+</script>
+</body>
+</html>
